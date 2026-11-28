@@ -16,6 +16,45 @@ namespace {
 
 constexpr wchar_t kMessageWindowClass[] = L"SegahMessageWindow";
 
+// Enables native Windows 10/11 Light/Dark styling for standard Win32 popup
+// menus (used by the system tray context menu). Uses uxtheme ordinals 135
+// (SetPreferredAppMode) and 136 (FlushMenuThemes) when available.
+void SyncNativeMenuTheme(bool allowDarkMode) {
+    HMODULE uxtheme = GetModuleHandleW(L"uxtheme.dll");
+    bool loadedHere = false;
+    if (uxtheme == nullptr) {
+        uxtheme = LoadLibraryExW(L"uxtheme.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        loadedHere = uxtheme != nullptr;
+    }
+    if (uxtheme == nullptr) {
+        return;
+    }
+    if (allowDarkMode) {
+        enum class PreferredAppMode : int {
+            Default = 0,
+            AllowDark = 1,
+            ForceDark = 2,
+            ForceLight = 3,
+            Max = 4,
+        };
+        using SetPreferredAppModeFn = PreferredAppMode(WINAPI*)(PreferredAppMode);
+        const auto setPreferredAppMode = reinterpret_cast<SetPreferredAppModeFn>(
+            GetProcAddress(uxtheme, MAKEINTRESOURCEA(135)));
+        if (setPreferredAppMode != nullptr) {
+            setPreferredAppMode(PreferredAppMode::AllowDark);
+        }
+    }
+    using FlushMenuThemesFn = void(WINAPI*)();
+    const auto flushMenuThemes =
+        reinterpret_cast<FlushMenuThemesFn>(GetProcAddress(uxtheme, MAKEINTRESOURCEA(136)));
+    if (flushMenuThemes != nullptr) {
+        flushMenuThemes();
+    }
+    if (loadedHere) {
+        FreeLibrary(uxtheme);
+    }
+}
+
 // Run-at-logon entry that the tray menu toggles. It lives in the current user's
 // own Run key, so it never needs elevation and is easy to remove again.
 constexpr wchar_t kRunKeyPath[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
@@ -231,6 +270,7 @@ bool ClockApp::Initialize() {
         return false;
     }
 
+    SyncNativeMenuTheme(true);
     taskbarCreatedMessage_ = RegisterWindowMessageW(L"TaskbarCreated");
 
     if (!CreateMessageWindow()) {
@@ -240,10 +280,6 @@ bool ClockApp::Initialize() {
         return false;
     }
     if (!tooltip_.Create(graphics_, instance_)) {
-        return false;
-    }
-    tooltip_.SetAboutHandler([this] { ShowAbout(); });
-    if (!about_.Create(graphics_, instance_)) {
         return false;
     }
 
@@ -321,7 +357,6 @@ void ClockApp::Shutdown() {
     }
 
     tooltip_.Destroy();
-    about_.Destroy();
     graphics_.Shutdown();
     calendar_.Stop();
     locator_.Stop();
@@ -351,9 +386,6 @@ LRESULT ClockApp::HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM
             return 0;
         case WM_COMMAND:
             switch (LOWORD(wParam)) {
-                case kTrayAboutCommand:
-                    ShowAbout();
-                    break;
                 case kTrayExitCommand:
                     Shutdown();
                     break;
@@ -376,9 +408,15 @@ LRESULT ClockApp::HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM
             return 0;
         case WM_TIMECHANGE:
         case WM_DISPLAYCHANGE:
-        case WM_SETTINGCHANGE:
         case WM_DPICHANGED:
             ResetHover();
+            return 0;
+        case WM_SETTINGCHANGE:
+            SyncNativeMenuTheme(false);
+            tooltip_.RefreshTheme();
+            return 0;
+        case WM_DWMCOLORIZATIONCOLORCHANGED:
+            tooltip_.RefreshTheme();
             return 0;
         case WM_POWERBROADCAST:
             if (wParam == PBT_APMSUSPEND) {
@@ -397,18 +435,6 @@ LRESULT ClockApp::HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM
     return DefWindowProcW(window, message, wParam, lParam);
 }
 
-const ClockPlacement& ClockApp::PreferredPlacement() const {
-    if (placement_.valid) {
-        return placement_;
-    }
-    for (const ClockPlacement& candidate : placements_) {
-        if (candidate.valid) {
-            return candidate;
-        }
-    }
-    return placement_;
-}
-
 void ClockApp::OnPoll() {
     if (shuttingDown_) {
         return;
@@ -424,7 +450,6 @@ void ClockApp::OnPoll() {
     if (now - lastTopMostTick_ >= kTopMostReassertIntervalMs) {
         lastTopMostTick_ = now;
         tooltip_.EnsureTopMost();
-        about_.EnsureTopMost();
     }
 
     placements_ = locator_.Placements();
@@ -472,19 +497,6 @@ void ClockApp::OnPoll() {
 
     RefreshPopoverContent(calendar_.Snapshot());
 
-    // While the About card is up it owns the screen: the calendar popover goes
-    // away at once, without its closing animation, and stays away until the user
-    // comes back, instead of lingering beside or behind the About card.
-    RECT aboutRect{};
-    if (about_.ScreenRect(aboutRect)) {
-        if (hovering_ || tooltip_.IsVisible()) {
-            hovering_ = false;
-            hasShownContent_ = false;
-            tooltip_.HideNow();
-        }
-        return;
-    }
-
     // First run after install: keep the popover on screen until the user
     // clicks outside or moves onto the clock, where normal hover takes over.
     if (revealOnStart_ && haveCursor && placement_.valid && CursorOverClock(placement_, cursor)) {
@@ -517,17 +529,12 @@ void ClockApp::OnPoll() {
     const bool overClock = CursorOverClock(placement_, cursor);
     // The card stays open while the pointer travels from the clock to one of
     // the events, so its links can be clicked without the popover vanishing.
-    // It also forgives a near miss: within a short distance of the card or of
-    // the About card the popover waits, and only a clear move away closes it.
+    // It also forgives a near miss: within a short distance of the card the
+    // popover waits, and only a clear move away closes it.
     const int dpi = placement_.dpi != 0 ? static_cast<int>(placement_.dpi) : 96;
     const int proximity = std::max(10, ((34 * dpi) + 48) / 96);
-    const auto nearRect = [proximity](RECT rect, POINT point) {
-        InflateRect(&rect, proximity, proximity);
-        return PtInRect(&rect, point) != FALSE;
-    };
     const bool overPopover = tooltip_.IsVisible() && tooltip_.ContainsPoint(cursor, proximity);
-    const bool nearAbout = about_.ScreenRect(aboutRect) && nearRect(aboutRect, cursor);
-    if (!overClock && !overPopover && !nearAbout) {
+    if (!overClock && !overPopover) {
         clickSuppressed_ = false;
         ResetHover();
         return;
@@ -647,29 +654,21 @@ LRESULT CALLBACK ClockApp::MouseHookProc(int code, WPARAM wParam, LPARAM lParam)
     return CallNextHookEx(nullptr, code, wParam, lParam);
 }
 
-// A click outside every card closes them all at once: the popover leaves the
-// screen without its closing animation and the About card is hidden, so the
-// window that was just clicked is never left with a lingering topmost card in
-// front of it. A click inside a card belongs to that card, so its links and
-// buttons keep working.
+// A click outside the popover closes it at once without its closing animation,
+// so the window that was just clicked is never left with a lingering topmost
+// card in front of it. A click inside the card belongs to the card, so its
+// links keep working.
 void ClockApp::DismissForOutsideClick(POINT screenPoint) {
     if (shuttingDown_) {
         return;
     }
-    const bool popoverOpen = tooltip_.IsVisible();
-    RECT aboutRect{};
-    const bool aboutOpen = about_.ScreenRect(aboutRect);
-    if (!popoverOpen && !aboutOpen) {
+    if (!tooltip_.IsVisible()) {
         return;
     }
-    if (popoverOpen && tooltip_.ContainsPoint(screenPoint)) {
-        return;
-    }
-    if (aboutOpen && PtInRect(&aboutRect, screenPoint) != FALSE) {
+    if (tooltip_.ContainsPoint(screenPoint)) {
         return;
     }
     tooltip_.HideNow();
-    about_.Hide();
     revealOnStart_ = false;
     ResetHover();
 }
@@ -735,7 +734,6 @@ void ClockApp::ShowTrayMenu() {
     // the right-to-left menu instead of letting the label flip.
     AppendMenuW(menu, MF_STRING | (StartupEntryEnabled() ? MF_CHECKED : MF_UNCHECKED),
                 kTrayStartupCommand, L"\u200EStart with Windows");
-    AppendMenuW(menu, MF_STRING, kTrayAboutCommand, L"\u200EAbout");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kTrayExitCommand, L"\u200EExit");
 
@@ -757,44 +755,9 @@ void ClockApp::ShowTrayMenu() {
         const bool enabled = !StartupEntryEnabled();
         SetStartupEntry(enabled);
         RememberStartAtLogon(enabled);
-    } else if (command == kTrayAboutCommand) {
-        ShowAbout();
     } else if (command == kTrayExitCommand) {
         Shutdown();
     }
-}
-
-void ClockApp::ShowAbout() {
-    if (shuttingDown_ || window_ == nullptr) {
-        return;
-    }
-    ResetHover();
-    // The About card is about to appear, so the popover must not be seen any
-    // longer: it leaves the screen at once instead of fading out behind it.
-    tooltip_.HideNow();
-
-    const ClockPlacement& placement = PreferredPlacement();
-    RECT anchor = placement.clock;
-    RECT monitor = placement.monitor;
-    UINT dpi = placement.dpi;
-    if (!placement.valid) {
-        POINT cursor{};
-        GetCursorPos(&cursor);
-        HMONITOR handle = MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY);
-        MONITORINFO info{};
-        info.cbSize = sizeof(info);
-        if (handle != nullptr && (GetMonitorInfoW(handle, &info) != 0)) {
-            monitor = info.rcMonitor;
-            anchor = RECT{
-                info.rcWork.right - 200,
-                info.rcWork.bottom - 40,
-                info.rcWork.right,
-                info.rcWork.bottom,
-            };
-        }
-        dpi = GetDpiForSystem();
-    }
-    about_.Show(window_, anchor, monitor, dpi);
 }
 
 }  // namespace segah

@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>سه‌گاه — پیش‌نمایش استایل ویندوز ۱۱</title>
+    <style>
+        @font-face {
+            font-family: 'VazirmatnUI';
+            src: url('/resources/vazirmatn-ui-regular.ttf') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --surface-body: rgba(39, 39, 39, 0.965);
+            --surface-band: rgba(32, 32, 32, 0.945);
+            --surface-border: rgba(255, 255, 255, 0.10);
+            --divider: rgba(255, 255, 255, 0.085);
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.30);
+
+            --card-fill: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.075);
+            --control-fill: rgba(255, 255, 255, 0.06);
+            --control-fill-hover: rgba(255, 255, 255, 0.10);
+            --control-border: rgba(255, 255, 255, 0.09);
+            --subtle-hover: rgba(255, 255, 255, 0.065);
+
+            --text-primary: #ffffff;
+            --text-secondary: #cfcfcf;
+            --text-tertiary: #9a9a9a;
+
+            --accent-fill: #ee8065;
+            --accent-text: #f7a894;
+            --accent-text-hover: #ee8065;
+            --text-on-accent: #141414;
+
+            --holiday-text: #ff99a4;
+            --holiday-badge-fill: rgba(255, 153, 164, 0.14);
+            --holiday-fill: #ff99a4;
+            --text-on-holiday: #1a1a1a;
+
+            --caution-fill: rgba(67, 53, 25, 0.92);
+            --caution-border: rgba(252, 225, 0, 0.22);
+            --caution-text: #fce100;
+            --success-text: #6ccb5f;
+
+            --desktop-bg: radial-gradient(circle at 22% 18%, #1e2d45 0%, #101622 48%, #0a0d14 100%);
+            --taskbar-bg: rgba(28, 28, 28, 0.92);
+            --taskbar-border: rgba(255, 255, 255, 0.08);
+            --track-bg: #3a3a3a;
+        }
+
+        [data-theme="light"] {
+            --surface-body: rgba(249, 249, 249, 0.965);
+            --surface-band: rgba(243, 243, 243, 0.945);
+            --surface-border: rgba(0, 0, 0, 0.13);
+            --divider: rgba(0, 0, 0, 0.08);
+            --shadow: 0 12px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
+
+            --card-fill: rgba(255, 255, 255, 0.78);
+            --card-border: rgba(0, 0, 0, 0.075);
+            --control-fill: rgba(255, 255, 255, 0.85);
+            --control-fill-hover: rgba(249, 249, 249, 0.95);
+            --control-border: rgba(0, 0, 0, 0.11);
+            --subtle-hover: rgba(0, 0, 0, 0.045);
+
+            --text-primary: #1a1a1a;
+            --text-secondary: #606060;
+            --text-tertiary: #8a8a8a;
+
+            --holiday-text: #c42b1c;
+            --holiday-badge-fill: rgba(196, 43, 28, 0.10);
+            --holiday-fill: #c42b1c;
+            --text-on-holiday: #ffffff;
+
+            --caution-fill: rgba(255, 244, 206, 0.90);
+            --caution-border: rgba(157, 93, 0, 0.22);
+            --caution-text: #9d5d00;
+            --success-text: #0f7b0f;
+
+            --desktop-bg: radial-gradient(circle at 20% 20%, #dcebff 0%, #c8dffb 42%, #e8eef7 100%);
+            --taskbar-bg: rgba(243, 243, 243, 0.90);
+            --taskbar-border: rgba(0, 0, 0, 0.08);
+            --track-bg: #e5e5e5;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'VazirmatnUI', 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            background: var(--desktop-bg);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            user-select: none;
+            transition: background 180ms ease;
+        }
+
+        /* Top toolbar for switching Windows theme / accent / view */
+        .preview-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 20px;
+            background: var(--surface-band);
+            border-bottom: 1px solid var(--divider);
+            backdrop-filter: blur(18px);
+            z-index: 10;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .group-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-left: 4px;
+        }
+
+        .fluent-btn {
+            font-family: inherit;
+            font-size: 12.5px;
+            color: var(--text-primary);
+            background: var(--control-fill);
+            border: 1px solid var(--control-border);
+            border-radius: 4px;
+            padding: 5px 12px;
+            cursor: pointer;
+            transition: background 120ms ease, border-color 120ms ease;
+        }
+
+        .fluent-btn:hover {
+            background: var(--control-fill-hover);
+        }
+
+        .fluent-btn[aria-pressed="true"] {
+            background: var(--accent-fill);
+            color: var(--text-on-accent);
+            border-color: transparent;
+            font-weight: 600;
+        }
+
+        .swatch-btn {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            padding: 0;
+            transition: transform 120ms ease, border-color 120ms ease;
+        }
+
+        .swatch-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .swatch-btn[aria-pressed="true"] {
+            border-color: var(--text-primary);
+        }
+
+        /* Desktop workspace stage */
+        .stage {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 12px 60px;
+        }
+
+        /* Flyout positioning above taskbar clock on right edge (matching Windows 11) */
+        .flyout-anchor {
+            position: absolute;
+            right: 12px;
+            bottom: 60px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+        }
+
+        .stage[data-view="splash"] .flyout-anchor {
+            position: static;
+        }
+
+        /* Shared Windows 11 Flyout Card */
+        .flyout-card {
+            width: 344px;
+            border-radius: 8px;
+            border: 1px solid var(--surface-border);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            background: var(--surface-body);
+            backdrop-filter: blur(20px);
+            animation: flyoutIn 150ms cubic-bezier(0.1, 0.9, 0.2, 1);
+        }
+
+        .about-card {
+            width: 364px;
+        }
+
+        @keyframes flyoutIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Three-band Windows 11 Flyout */
+        .band-header {
+            background: var(--surface-band);
+            border-bottom: 1px solid var(--divider);
+            min-height: 48px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .about-card .band-header {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 15px 18px;
+            gap: 4px;
+        }
+
+        .weekday-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .weekday-title.is-holiday {
+            color: var(--holiday-text);
+        }
+
+        .holiday-badge {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--holiday-text);
+            background: var(--holiday-badge-fill);
+            border-radius: 4px;
+            padding: 3px 9px;
+            line-height: 1.5;
+        }
+
+        .band-body {
+            background: var(--surface-body);
+        }
+
+        .dates-section {
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .dates-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .date-row {
+            height: 28px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .date-row.primary {
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .date-digits {
+            width: 92px;
+            direction: ltr;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .day-circle-wrap {
+            flex-shrink: 0;
+            width: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .day-circle {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--accent-fill);
+            color: var(--text-on-accent);
+            font-size: 24px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 140ms ease, color 140ms ease;
+        }
+
+        .day-circle.is-holiday {
+            background: var(--holiday-fill);
+            color: var(--text-on-holiday);
+        }
+
+        .caution-banner {
+            margin: 0 16px 14px;
+            padding: 8px 10px;
+            border-radius: 4px;
+            background: var(--caution-fill);
+            border: 1px solid var(--caution-border);
+            color: var(--caution-text);
+            font-size: 11.5px;
+            line-height: 1.65;
+        }
+
+        .events-section {
+            border-top: 1px solid var(--divider);
+            padding: 10px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .event-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 5px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            line-height: 1.65;
+            color: var(--text-secondary);
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 110ms ease, color 110ms ease;
+        }
+
+        .event-item:hover {
+            background: var(--subtle-hover);
+            color: var(--text-primary);
+        }
+
+        .event-item.is-holiday {
+            color: var(--holiday-text);
+        }
+
+        .event-dot {
+            width: 4.5px;
+            height: 4.5px;
+            border-radius: 50%;
+            background: var(--accent-fill);
+            margin-top: 8px;
+            flex-shrink: 0;
+        }
+
+        .event-item.is-holiday .event-dot {
+            background: var(--holiday-text);
+        }
+
+        .band-footer {
+            background: var(--surface-band);
+            border-top: 1px solid var(--divider);
+            min-height: 48px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .about-card .band-footer {
+            flex-direction: column;
+            justify-content: center;
+            padding: 13px 18px;
+            gap: 3px;
+            text-align: center;
+        }
+
+        .footer-action-btn {
+            font-family: inherit;
+            font-size: 12.5px;
+            height: 30px;
+            padding: 0 14px;
+            border-radius: 4px;
+            background: var(--control-fill);
+            border: 1px solid var(--control-border);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: background 110ms ease;
+        }
+
+        .footer-action-btn:hover {
+            background: var(--control-fill-hover);
+        }
+
+        /* About Flyout inner elements */
+        .about-title {
+            font-size: 16.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .about-subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .about-body {
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .credits-block {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .section-heading {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .body-line {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.65;
+        }
+
+        .accent-link {
+            color: var(--accent-text);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .accent-link:hover {
+            color: var(--accent-text-hover);
+            text-decoration: underline;
+        }
+
+        .support-card {
+            background: var(--card-fill);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .card-chip {
+            margin-top: 4px;
+            height: 40px;
+            border-radius: 4px;
+            background: var(--surface-band);
+            border: 1px solid var(--control-border);
+            padding: 0 6px 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            direction: ltr;
+        }
+
+        .card-number {
+            font-size: 15.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: 0.4px;
+        }
+
+        .copy-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            background: var(--control-fill);
+            border: 1px solid var(--control-border);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 110ms ease, color 110ms ease;
+        }
+
+        .copy-btn:hover {
+            background: var(--control-fill-hover);
+            color: var(--text-primary);
+        }
+
+        .copy-btn.copied {
+            color: var(--success-text);
+        }
+
+        .heart-line {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .heart-icon {
+            color: var(--holiday-text);
+            font-size: 12px;
+        }
+
+        /* Setup Splash Preview */
+        .splash-card {
+            width: 370px;
+            height: 176px;
+            border-radius: 8px;
+            background: var(--surface-body);
+            border: 1px solid var(--surface-border);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            animation: flyoutIn 150ms cubic-bezier(0.1, 0.9, 0.2, 1);
+        }
+
+        .splash-top {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .splash-icon {
+            width: 68px;
+            height: 68px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .splash-text {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .splash-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.25;
+        }
+
+        .splash-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: var(--track-bg);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 68%;
+            height: 100%;
+            border-radius: 999px;
+            background: var(--accent-fill);
+            transition: background 140ms ease;
+        }
+
+        /* Simulated Windows 11 Taskbar */
+        .win11-taskbar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 48px;
+            background: var(--taskbar-bg);
+            border-top: 1px solid var(--taskbar-border);
+            backdrop-filter: blur(22px);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 12px;
+            direction: ltr;
+            gap: 8px;
+        }
+
+        .taskbar-clock {
+            font-family: inherit;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 4px 10px;
+            color: var(--text-primary);
+            text-align: right;
+            cursor: pointer;
+            line-height: 1.3;
+            font-size: 12px;
+            transition: background 110ms ease;
+        }
+
+        .taskbar-clock:hover,
+        .taskbar-clock[aria-expanded="true"] {
+            background: var(--subtle-hover);
+            border-color: var(--control-border);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <header class="preview-controls" aria-label="تنظیمات پیش‌نمایش استایل ویندوز ۱۱">
+        <div class="control-group">
+            <span class="group-label">تم ویندوز:</span>
+            <button type="button" class="fluent-btn" id="btn-dark" aria-pressed="true">تاریک (Dark)</button>
+            <button type="button" class="fluent-btn" id="btn-light" aria-pressed="false">روشن (Light)</button>
+        </div>
+
+        <div class="control-group">
+            <span class="group-label">رنگ Accent:</span>
+            <button type="button" class="swatch-btn" data-accent="coral" aria-label="رنگ مرجانی ویندوز" aria-pressed="true" style="background: #ee8065;"></button>
+            <button type="button" class="swatch-btn" data-accent="blue" aria-label="آبی استاندارد ویندوز ۱۱" aria-pressed="false" style="background: #0067c0;"></button>
+            <button type="button" class="swatch-btn" data-accent="emerald" aria-label="سبز زمردی" aria-pressed="false" style="background: #107c41;"></button>
+            <button type="button" class="swatch-btn" data-accent="violet" aria-label="بنفش" aria-pressed="false" style="background: #744da9;"></button>
+        </div>
+
+        <div class="control-group">
+            <span class="group-label">پنجره:</span>
+            <button type="button" class="fluent-btn" id="view-popover" aria-pressed="true">تقویم تسکبار</button>
+            <button type="button" class="fluent-btn" id="view-splash" aria-pressed="false">نصب‌کننده</button>
+        </div>
+
+        <div class="control-group">
+            <button type="button" class="fluent-btn" id="toggle-holiday" aria-pressed="false">حالت تعطیل رسمی</button>
+            <button type="button" class="fluent-btn" id="toggle-offline" aria-pressed="false">حالت آفلاین</button>
+        </div>
+    </header>
+
+    <main class="stage" id="stage" data-view="popover">
+        <div class="flyout-anchor">
+            <!-- 1. TooltipWindow (Windows 11 Taskbar Date Flyout) -->
+            <section class="flyout-card" id="popover-card" aria-label="پنجره تقویم سه‌گاه">
+                <div class="band-header">
+                    <div class="weekday-title" id="weekday-title">شنبه</div>
+                    <div class="holiday-badge hidden" id="holiday-badge">امروز تعطیل است</div>
+                </div>
+
+                <div class="band-body">
+                    <div class="dates-section">
+                        <div class="dates-column">
+                            <div class="date-row primary">
+                                <span class="date-digits" id="jalali-date">۱۴۰۵/۰۹/۰۷</span>
+                                <span id="jalali-month">آذر</span>
+                            </div>
+                            <div class="date-row">
+                                <span class="date-digits">۲۰۲۶/۱۱/۲۸</span>
+                                <span>نوامبر</span>
+                            </div>
+                            <div class="date-row">
+                                <span class="date-digits">۱۴۴۸/۰۶/۱۸</span>
+                                <span>جمادی الثانیه</span>
+                            </div>
+                        </div>
+
+                        <div class="day-circle-wrap">
+                            <div class="day-circle" id="day-circle">۷</div>
+                        </div>
+                    </div>
+
+                    <div class="caution-banner hidden" id="offline-note">
+                        داده‌های time.ir دریافت نشده است؛ تاریخ‌ها تقریبی و با دقت کمتر محاسبه شده‌اند.
+                    </div>
+
+                    <div class="events-section" id="events-list">
+                        <a class="event-item" href="https://www.time.ir" target="_blank" rel="noreferrer">
+                            <span class="event-dot"></span>
+                            <span>روز نیروی دریایی</span>
+                        </a>
+                        <a class="event-item" href="https://www.time.ir" target="_blank" rel="noreferrer">
+                            <span class="event-dot"></span>
+                            <span>درگذشت ایدا لاولیس ریاضیدان انگلیسی، نخستین برنامه‌ساز رایانه</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. SplashWindow (Setup Installer Splash) -->
+            <section class="splash-card hidden" id="splash-card" aria-label="صفحه نصب سه‌گاه">
+                <div class="splash-top">
+                    <img class="splash-icon" src="/resources/segah.png" alt="آیکون سه‌گاه" />
+                    <div class="splash-text">
+                        <div class="splash-title">سه‌گاه</div>
+                        <div class="splash-sub">تاریخ خورشیدی، قمری، میلادی به همراه مناسبت‌ها و تعطیلات</div>
+                        <div class="splash-sub">نسخه ۱.۰.۰</div>
+                    </div>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="win11-taskbar" aria-label="نوار وظیفه ویندوز ۱۱">
+        <button type="button" class="taskbar-clock" id="taskbar-clock-btn" aria-expanded="true">
+            <div>12:25 PM</div>
+            <div>11/28/2026</div>
+        </button>
+    </footer>
+
+    <script>
+        const ACCENTS = {
+            coral: {
+                dark: { fill: '#ee8065', text: '#f7a894', hover: '#ee8065', onFill: '#141414' },
+                light: { fill: '#c34b2e', text: '#a3381f', hover: '#c34b2e', onFill: '#ffffff' },
+            },
+            blue: {
+                dark: { fill: '#60cdff', text: '#99ebff', hover: '#60cdff', onFill: '#141414' },
+                light: { fill: '#005fb8', text: '#003e92', hover: '#005fb8', onFill: '#ffffff' },
+            },
+            emerald: {
+                dark: { fill: '#6ccb5f', text: '#9be492', hover: '#6ccb5f', onFill: '#141414' },
+                light: { fill: '#0f7b0f', text: '#0b5e0b', hover: '#0f7b0f', onFill: '#ffffff' },
+            },
+            violet: {
+                dark: { fill: '#b894f6', text: '#d4beff', hover: '#b894f6', onFill: '#141414' },
+                light: { fill: '#6b3fa0', text: '#512d7c', hover: '#6b3fa0', onFill: '#ffffff' },
+            },
+        };
+
+        const state = {
+            theme: 'dark',
+            accent: 'coral',
+            view: 'popover',
+            holiday: false,
+            offline: false,
+        };
+
+        const root = document.documentElement;
+        const body = document.body;
+        const stage = document.getElementById('stage');
+
+        function applyStyles() {
+            body.dataset.theme = state.theme;
+            const accent = ACCENTS[state.accent][state.theme];
+            root.style.setProperty('--accent-fill', accent.fill);
+            root.style.setProperty('--accent-text', accent.text);
+            root.style.setProperty('--accent-text-hover', accent.hover);
+            root.style.setProperty('--text-on-accent', accent.onFill);
+
+            document.getElementById('btn-dark').setAttribute('aria-pressed', String(state.theme === 'dark'));
+            document.getElementById('btn-light').setAttribute('aria-pressed', String(state.theme === 'light'));
+
+            document.querySelectorAll('.swatch-btn').forEach((btn) => {
+                btn.setAttribute('aria-pressed', String(btn.dataset.accent === state.accent));
+            });
+
+            stage.dataset.view = state.view;
+            document.getElementById('popover-card').classList.toggle('hidden', state.view !== 'popover');
+            document.getElementById('splash-card').classList.toggle('hidden', state.view !== 'splash');
+
+            document.getElementById('view-popover').setAttribute('aria-pressed', String(state.view === 'popover'));
+            document.getElementById('view-splash').setAttribute('aria-pressed', String(state.view === 'splash'));
+
+            document.getElementById('toggle-holiday').setAttribute('aria-pressed', String(state.holiday));
+            document.getElementById('toggle-offline').setAttribute('aria-pressed', String(state.offline));
+
+            const weekday = document.getElementById('weekday-title');
+            const badge = document.getElementById('holiday-badge');
+            const circle = document.getElementById('day-circle');
+            const jalaliDate = document.getElementById('jalali-date');
+            const eventsList = document.getElementById('events-list');
+
+            weekday.textContent = state.holiday ? 'جمعه' : 'شنبه';
+            weekday.classList.toggle('is-holiday', state.holiday);
+            badge.classList.toggle('hidden', !state.holiday);
+            circle.classList.toggle('is-holiday', state.holiday);
+            circle.textContent = state.holiday ? '۶' : '۷';
+            jalaliDate.textContent = state.holiday ? '۱۴۰۵/۰۹/۰۶' : '۱۴۰۵/۰۹/۰۷';
+
+            document.getElementById('offline-note').classList.toggle('hidden', !state.offline);
+
+            const firstEvent = eventsList.querySelector('.event-item');
+            if (firstEvent) {
+                firstEvent.classList.toggle('is-holiday', state.holiday);
+                firstEvent.querySelector('span:last-child').textContent = state.holiday
+                    ? 'تعطیلی رسمی پایان هفته'
+                    : 'روز نیروی دریایی';
+            }
+
+            document.getElementById('taskbar-clock-btn').setAttribute('aria-expanded', String(state.view === 'popover'));
+        }
+
+        document.getElementById('btn-dark').addEventListener('click', () => {
+            state.theme = 'dark';
+            applyStyles();
+        });
+        document.getElementById('btn-light').addEventListener('click', () => {
+            state.theme = 'light';
+            if (state.accent === 'coral') {
+                state.accent = 'blue';
+            }
+            applyStyles();
+        });
+
+        document.querySelectorAll('.swatch-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.accent = btn.dataset.accent;
+                applyStyles();
+            });
+        });
+
+        document.getElementById('view-popover').addEventListener('click', () => {
+            state.view = 'popover';
+            applyStyles();
+        });
+        document.getElementById('view-splash').addEventListener('click', () => {
+            state.view = 'splash';
+            applyStyles();
+        });
+        document.getElementById('taskbar-clock-btn').addEventListener('click', () => {
+            state.view = 'popover';
+            applyStyles();
+        });
+
+        document.getElementById('toggle-holiday').addEventListener('click', () => {
+            state.holiday = !state.holiday;
+            applyStyles();
+        });
+        document.getElementById('toggle-offline').addEventListener('click', () => {
+            state.offline = !state.offline;
+            applyStyles();
+        });
+
+        applyStyles();
+    </script>
+</body>
+</html>

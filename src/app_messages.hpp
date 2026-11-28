@@ -23,7 +23,6 @@ constexpr ULONGLONG kTopMostReassertIntervalMs = 500;
 
 constexpr UINT kTrayStartupCommand = 40002;
 constexpr UINT kTrayExitCommand = 40003;
-constexpr UINT kTrayAboutCommand = 40004;
 
 constexpr wchar_t kInstanceMutexName[] = L"Local\\Segah.Instance";
 

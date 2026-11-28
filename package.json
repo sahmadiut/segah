@@ -1,0 +1,12 @@
+{
+  "name": "segah-preview",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive Windows 11 Fluent style preview for Segah (C++17 Windows taskbar calendar)",
+  "scripts": {
+    "dev": "node preview/server.mjs",
+    "start": "node preview/server.mjs",
+    "build": "node --check preview/server.mjs",
+    "lint": "node --check preview/server.mjs"
+  }
+}

@@ -2,8 +2,10 @@
 
 #include <gdiplus.h>
 #include <objbase.h>
+#include <winreg.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -27,8 +29,8 @@ constexpr float kFadeOutSeconds = 0.20F;
 // Card metrics in DIPs, multiplied by the monitor scale.
 constexpr float kCardWidthDip = 370.0F;
 constexpr float kCardHeightDip = 176.0F;
-constexpr float kCardRadiusDip = 18.0F;
-constexpr float kPaddingDip = 26.0F;
+constexpr float kCardRadiusDip = 8.0F;
+constexpr float kPaddingDip = 24.0F;
 constexpr float kIconSizeDip = 68.0F;
 constexpr float kIconTextGapDip = 16.0F;
 constexpr float kTitleFontDip = 28.0F;
@@ -51,6 +53,74 @@ struct ColorRGB {
     uint8_t g;
     uint8_t b;
 };
+
+struct SplashTheme {
+    ColorRGB surface;
+    ColorRGB border;
+    ColorRGB textPrimary;
+    ColorRGB textSecondary;
+    ColorRGB track;
+    ColorRGB accent;
+};
+
+bool ReadSplashRegistryDword(const wchar_t* subKey, const wchar_t* valueName, DWORD& outValue) {
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, subKey, 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS) {
+        return false;
+    }
+    DWORD data = 0;
+    DWORD bytes = sizeof(data);
+    DWORD type = 0;
+    const LONG status = RegQueryValueExW(key, valueName, nullptr, &type,
+                                         reinterpret_cast<BYTE*>(&data), &bytes);
+    RegCloseKey(key);
+    if (status != ERROR_SUCCESS || type != REG_DWORD || bytes != sizeof(data)) {
+        return false;
+    }
+    outValue = data;
+    return true;
+}
+
+SplashTheme QuerySplashTheme() {
+    constexpr wchar_t kPersonalizeKey[] =
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
+    constexpr wchar_t kAccentKey[] =
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent";
+    constexpr wchar_t kDwmKey[] = L"Software\\Microsoft\\Windows\\DWM";
+
+    DWORD lightTheme = 1;
+    if (!ReadSplashRegistryDword(kPersonalizeKey, L"SystemUsesLightTheme", lightTheme)) {
+        ReadSplashRegistryDword(kPersonalizeKey, L"AppsUseLightTheme", lightTheme);
+    }
+    const bool dark = (lightTheme == 0);
+
+    ColorRGB accent = dark ? ColorRGB{96, 205, 255} : ColorRGB{0, 95, 184};
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kAccentKey, 0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS) {
+        std::array<BYTE, 32> raw{};
+        DWORD bytes = static_cast<DWORD>(raw.size());
+        DWORD type = 0;
+        const LONG status =
+            RegQueryValueExW(key, L"AccentPalette", nullptr, &type, raw.data(), &bytes);
+        RegCloseKey(key);
+        if (status == ERROR_SUCCESS && type == REG_BINARY && bytes >= 28) {
+            const size_t offset = dark ? 4 : 16;  // Light2 in Dark Mode, Dark1 in Light Mode.
+            accent = {raw[offset], raw[offset + 1], raw[offset + 2]};
+        }
+    } else {
+        DWORD accentAbgr = 0;
+        if (ReadSplashRegistryDword(kDwmKey, L"AccentColor", accentAbgr)) {
+            accent = {static_cast<uint8_t>(accentAbgr & 0xFFU),
+                      static_cast<uint8_t>((accentAbgr >> 8U) & 0xFFU),
+                      static_cast<uint8_t>((accentAbgr >> 16U) & 0xFFU)};
+        }
+    }
+
+    if (dark) {
+        return {{39, 39, 39}, {66, 66, 66}, {255, 255, 255}, {207, 207, 207}, {58, 58, 58}, accent};
+    }
+    return {{249, 249, 249}, {214, 214, 214}, {26, 26, 26}, {96, 96, 96}, {229, 229, 229}, accent};
+}
 
 Gdiplus::Color WithAlpha(ColorRGB color, float alpha) {
     const float a = std::clamp(alpha, 0.0F, 1.0F);
@@ -311,13 +381,13 @@ void SplashWindow::Paint() {
     Gdiplus::GraphicsPath cardPath;
     MakeRoundRect(cardPath, 0.0F, 0.0F, cardW, cardH, radius);
 
-    // Card background: the same warm gradient the app's cards use.
-    Gdiplus::LinearGradientBrush cardBrush(
-        Gdiplus::PointF(0.0F, 0.0F), Gdiplus::PointF(0.0F, cardH), WithAlpha({255, 253, 248}, a),
-        WithAlpha({246, 240, 229}, a));
+    const SplashTheme theme = QuerySplashTheme();
+
+    // Card background: clean Windows 11 Fluent Light/Dark surface.
+    Gdiplus::SolidBrush cardBrush(WithAlpha(theme.surface, a));
     graphics.FillPath(&cardBrush, &cardPath);
 
-    Gdiplus::Pen borderPen(WithAlpha({221, 211, 196}, a), 1.0F * s);
+    Gdiplus::Pen borderPen(WithAlpha(theme.border, a), 1.0F * s);
     graphics.DrawPath(&borderPen, &cardPath);
 
     // Progress bar geometry.
@@ -392,8 +462,8 @@ void SplashWindow::Paint() {
                            Gdiplus::RectF(cardW - pad - iconSize, iconTop, iconSize, iconSize));
     }
 
-    Gdiplus::SolidBrush textBrush(WithAlpha({37, 33, 28}, a));
-    Gdiplus::SolidBrush mutedBrush(WithAlpha({122, 110, 93}, a));
+    Gdiplus::SolidBrush textBrush(WithAlpha(theme.textPrimary, a));
+    Gdiplus::SolidBrush mutedBrush(WithAlpha(theme.textSecondary, a));
 
     graphics.DrawString(kTitleText, -1, titleFont_,
                         Gdiplus::RectF(textLeft, blockTop, textWidth, titleH + (4.0F * s)),
@@ -405,11 +475,11 @@ void SplashWindow::Paint() {
                         Gdiplus::RectF(textLeft, versionTop, textWidth, versionH + (4.0F * s)),
                         &textFormat, &mutedBrush);
 
-    // Progress bar: rounded track plus an accent fill that follows the
-    // smoothed display value.
+    // Progress bar: rounded Fluent track plus a Windows accent fill that
+    // follows the smoothed display value.
     Gdiplus::GraphicsPath trackPath;
     MakeRoundRect(trackPath, barLeft, barTop, barW, barH, barH / 2.0F);
-    Gdiplus::SolidBrush trackBrush(WithAlpha({233, 225, 212}, a));
+    Gdiplus::SolidBrush trackBrush(WithAlpha(theme.track, a));
     graphics.FillPath(&trackBrush, &trackPath);
 
     const float fillW = barW * std::clamp(displayProgress_, 0.0F, 1.0F);
@@ -419,9 +489,7 @@ void SplashWindow::Paint() {
         const float fillLeft = barRight - fillWidth;
         Gdiplus::GraphicsPath fillPath;
         MakeRoundRect(fillPath, fillLeft, barTop, fillWidth, barH, barH / 2.0F);
-        Gdiplus::LinearGradientBrush fillBrush(
-            Gdiplus::PointF(fillLeft, barTop), Gdiplus::PointF(barRight, barTop),
-            WithAlpha({74, 157, 92}, a), WithAlpha({45, 120, 78}, a));
+        Gdiplus::SolidBrush fillBrush(WithAlpha(theme.accent, a));
         graphics.FillPath(&fillBrush, &fillPath);
     }
 }

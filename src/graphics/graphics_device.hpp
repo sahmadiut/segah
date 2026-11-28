@@ -39,7 +39,8 @@ public:
     Microsoft::WRL::ComPtr<IDWriteTextFormat> CreateTextFormat(
         float size, DWRITE_TEXT_ALIGNMENT alignment, DWRITE_READING_DIRECTION direction,
         DWRITE_WORD_WRAPPING wrapping,
-        DWRITE_PARAGRAPH_ALIGNMENT paragraph = DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
+        DWRITE_PARAGRAPH_ALIGNMENT paragraph = DWRITE_PARAGRAPH_ALIGNMENT_NEAR,
+        DWRITE_FONT_WEIGHT weight = DWRITE_FONT_WEIGHT_NORMAL);
 
 private:
     bool InitGraphics3D();

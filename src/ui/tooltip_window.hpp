@@ -2,9 +2,7 @@
 
 #include <windows.h>
 
-#include <functional>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "card_motion.hpp"
@@ -14,15 +12,14 @@
 
 namespace segah {
 
-// A compact milky-white popover that opens with the weekday name (red on
-// holidays, with a small "امروز تعطیل است" note below it), followed by the
-// Jalali, Gregorian and Hijri dates and the day's events, and closes with an
-// About row. Every event opens in the default browser: one with its own page
-// goes to that page on time.ir, and one without a page is searched on Google.
-// The day number is set large and centred in the free band on the left, and
-// each event carries a bullet. Rendering is done entirely with Direct2D on a
-// DirectComposition surface owned by the shared GraphicsDevice; the native
-// taskbar is left completely untouched.
+// A Windows 11 Fluent flyout popover that opens with the weekday name in the
+// top band (with a holiday badge on official holidays), followed by the
+// Jalali, Gregorian and Hijri dates beside an accent-colored circular day
+// marker and the day's events. Every event opens in the default browser: one with its own page goes to that
+// page on time.ir, and one without a page is searched on Google. Rendering is
+// done entirely with Direct2D on a DirectComposition surface owned by the
+// shared GraphicsDevice, automatically adapting to Windows Light/Dark mode and
+// system accent color while leaving the native taskbar untouched.
 class TooltipWindow {
 public:
     TooltipWindow() = default;
@@ -44,15 +41,14 @@ public:
     // Puts the open card back at the top of the topmost band if another window
     // has slipped above it.
     void EnsureTopMost();
+    // Re-renders the open card when the Windows theme or accent color changes.
+    void RefreshTheme();
 
     // True while the popover itself is under the point, so the caller can keep
     // it open while the pointer travels from the clock to one of the links. A
     // positive tolerance also accepts points up to that many pixels outside the
     // card, so a near miss does not close it.
     bool ContainsPoint(POINT point, int tolerance = 0) const;
-
-    // Invoked when the popover's About row is clicked.
-    void SetAboutHandler(std::function<void()> handler) { aboutHandler_ = std::move(handler); }
 
 private:
     static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
@@ -83,10 +79,7 @@ private:
     int bodyTop_ = 0;
     int bodyWidth_ = 0;
     int bodyHeight_ = 0;
-    int arrowWidth_ = 0;
-    int arrowHeight_ = 0;
-    int arrowCenter_ = 0;
-    float radius_ = 14.0F;
+    float radius_ = 8.0F;
     float scale_ = 1.0F;
 
     // One clickable event row of the rendered card, in client coordinates.
@@ -99,11 +92,6 @@ private:
     };
     std::vector<LinkHit> links_;
     int hoveredLink_ = -1;
-
-    // The clickable "درباره سه‌گاه" row at the bottom of the card.
-    RECT aboutRect_{};
-    bool hoveredAbout_ = false;
-    std::function<void()> aboutHandler_;
 
     PopoverContent lastContent_;
     RECT lastClock_{};

@@ -4,7 +4,6 @@
 
 #include <vector>
 
-#include "about_window.hpp"
 #include "calendar_service.hpp"
 #include "graphics_device.hpp"
 #include "native_calendar.hpp"
@@ -15,7 +14,7 @@
 namespace segah {
 
 // Keeps the native taskbar clock untouched. It watches the cursor and opens a
-// compact milky-white popover above the clock with the weekday name, the
+// Windows 11 Fluent popover above the clock with the weekday name, the
 // Jalali, Gregorian and Hijri dates and the occasions of the day.
 class ClockApp {
 public:
@@ -43,13 +42,11 @@ private:
     void OnPoll();
     void OnTrayEvent(LPARAM lParam);
     void ShowTrayMenu();
-    void ShowAbout();
     void AddTrayIcon();
     void ResetHover();
     void DismissForOutsideClick(POINT screenPoint);
     static void SuppressNativeClockTooltip(const ClockPlacement& placement);
     void RefreshPopoverContent(const CalendarSnapshot& snapshot);
-    const ClockPlacement& PreferredPlacement() const;
 
     static bool CursorOverClock(const ClockPlacement& placement, POINT cursor);
     static bool TaskbarIsUnderClock(const ClockPlacement& placement);
@@ -71,7 +68,6 @@ private:
     TaskbarClockLocator locator_;
     CalendarService calendar_;
     TooltipWindow tooltip_;
-    AboutWindow about_;
 
     // Every taskbar the locator currently sees; placement_ is the one the
     // cursor is on (or the last one it was on), which the popover anchors to.
