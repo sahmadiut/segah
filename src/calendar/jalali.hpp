@@ -22,7 +22,7 @@ Date GregorianToJalali(int year, int month, int day);
 // without the moon-sighting tables. Returns {0, 0, 0} for invalid input.
 Date GregorianToHijri(int year, int month, int day);
 
-// Formats a date as yyyy/MM/dd with ASCII digits.
+// Formats a date as yyyy٫MM٫dd with ASCII digits.
 std::wstring FormatDate(const Date& date);
 
 // Replaces ASCII digits with Persian digits. Other characters are unchanged.

@@ -14,10 +14,9 @@
 namespace segah {
 
 // The GPU and text resources every card window shares: one D3D11 device, one
-// Direct2D device, one DirectComposition device and the embedded Vazirmatn
-// font collection. Each window then owns a CompositionSurface for its own
-// swap chain, so the popover, the About card and the holiday tint no longer
-// each create a private GPU device and unpack the font on their own.
+// Direct2D device, one DirectComposition device and the embedded Abar font
+// collection. Each window then owns a CompositionSurface for its own swap
+// chain, so windows share a single GPU device and unpacked font file.
 class GraphicsDevice {
 public:
     GraphicsDevice() = default;

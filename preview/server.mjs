@@ -11,8 +11,8 @@ const ROUTES = new Map([
     ['/', { file: path.join(__dirname, 'index.html'), type: 'text/html; charset=utf-8' }],
     ['/index.html', { file: path.join(__dirname, 'index.html'), type: 'text/html; charset=utf-8' }],
     [
-        '/resources/vazirmatn-ui-regular.ttf',
-        { file: path.join(rootDir, 'resources', 'vazirmatn-ui-regular.ttf'), type: 'font/ttf' },
+        '/resources/Abar-VF.ttf',
+        { file: path.join(rootDir, 'resources', 'Abar-VF.ttf'), type: 'font/ttf' },
     ],
     [
         '/resources/segah.png',

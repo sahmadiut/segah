@@ -69,7 +69,7 @@ bool GraphicsDevice::InitText(HINSTANCE instance) {
         return false;
     }
 
-    HRSRC resource = FindResourceW(instance, MAKEINTRESOURCEW(IDR_VAZIRMATN), RT_RCDATA);
+    HRSRC resource = FindResourceW(instance, MAKEINTRESOURCEW(IDR_APP_FONT), RT_RCDATA);
     if (resource == nullptr) {
         return true;
     }
@@ -139,7 +139,7 @@ bool GraphicsDevice::InitText(HINSTANCE instance) {
                                                     fontCollection_.ReleaseAndGetAddressOf());
 
     // Take the family name from the embedded file instead of assuming one, so
-    // another Vazirmatn cut ("Vazirmatn UI", ...) keeps working when swapped in.
+    // another Abar font cut keeps working when swapped in.
     Microsoft::WRL::ComPtr<IDWriteFontFamily> family;
     Microsoft::WRL::ComPtr<IDWriteLocalizedStrings> familyNames;
     if (fontCollection_ != nullptr &&
@@ -165,7 +165,7 @@ Microsoft::WRL::ComPtr<IDWriteTextFormat> GraphicsDevice::CreateTextFormat(
     }
     HRESULT result = E_FAIL;
     if (fontCollection_ != nullptr) {
-        const wchar_t* familyName = familyName_.empty() ? L"Vazirmatn" : familyName_.c_str();
+        const wchar_t* familyName = familyName_.empty() ? L"Abar VF" : familyName_.c_str();
         result = dwriteFactory_->CreateTextFormat(
             familyName, fontCollection_.Get(), weight, DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL, size, L"fa-IR", format.ReleaseAndGetAddressOf());

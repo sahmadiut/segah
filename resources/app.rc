@@ -2,7 +2,7 @@
 
 /* Keep the version numbers in sync with set_version() in xmake.lua. */
 #define IDI_APP_ICON 101
-#define IDR_VAZIRMATN 200
+#define IDR_APP_FONT 200
 
 #ifndef RT_MANIFEST
 #define RT_MANIFEST 24
@@ -10,7 +10,7 @@
 
 /* Paths are relative to the project root, where xmake invokes rc.exe. */
 IDI_APP_ICON ICON "resources/app.ico"
-IDR_VAZIRMATN RCDATA "resources/vazirmatn-ui-regular.ttf"
+IDR_APP_FONT RCDATA "resources/Abar-VF.ttf"
 1 RT_MANIFEST "resources/app.manifest"
 
 VS_VERSION_INFO VERSIONINFO

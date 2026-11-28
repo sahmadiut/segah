@@ -2,12 +2,12 @@
 
 /* Keep the version numbers in sync with set_version() in xmake.lua. */
 #define IDI_SETUP_ICON 101
-#define IDR_VAZIRMATN 200
+#define IDR_APP_FONT 200
 #define IDR_SPLASH_ICON 400
 
 /* Paths are relative to the project root, where xmake invokes rc.exe. */
 IDI_SETUP_ICON ICON "resources/app.ico"
-IDR_VAZIRMATN RCDATA "resources/vazirmatn-ui-regular.ttf"
+IDR_APP_FONT RCDATA "resources/Abar-VF.ttf"
 IDR_SPLASH_ICON RCDATA "resources/segah.png"
 1 RT_MANIFEST "resources/app.manifest"
 

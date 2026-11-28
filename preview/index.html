@@ -6,8 +6,8 @@
     <title>سه‌گاه — پیش‌نمایش استایل ویندوز ۱۱</title>
     <style>
         @font-face {
-            font-family: 'VazirmatnUI';
-            src: url('/resources/vazirmatn-ui-regular.ttf') format('truetype');
+            font-family: 'AbarVF';
+            src: url('/resources/Abar-VF.ttf') format('truetype');
             font-weight: 100 900;
             font-style: normal;
             font-display: swap;
@@ -93,7 +93,7 @@
         }
 
         body {
-            font-family: 'VazirmatnUI', 'Segoe UI', system-ui, sans-serif;
+            font-family: 'AbarVF', 'Segoe UI', system-ui, sans-serif;
             min-height: 100vh;
             background: var(--desktop-bg);
             color: var(--text-primary);
@@ -681,15 +681,15 @@
                     <div class="dates-section">
                         <div class="dates-column">
                             <div class="date-row primary">
-                                <span class="date-digits" id="jalali-date">۱۴۰۵/۰۹/۰۷</span>
+                                <span class="date-digits" id="jalali-date">۱۴۰۵٫۰۹٫۰۷</span>
                                 <span id="jalali-month">آذر</span>
                             </div>
                             <div class="date-row">
-                                <span class="date-digits">۲۰۲۶/۱۱/۲۸</span>
+                                <span class="date-digits">۲۰۲۶٫۱۱٫۲۸</span>
                                 <span>نوامبر</span>
                             </div>
                             <div class="date-row">
-                                <span class="date-digits">۱۴۴۸/۰۶/۱۸</span>
+                                <span class="date-digits">۱۴۴۸٫۰۶٫۱۸</span>
                                 <span>جمادی الثانیه</span>
                             </div>
                         </div>
@@ -808,7 +808,7 @@
             badge.classList.toggle('hidden', !state.holiday);
             circle.classList.toggle('is-holiday', state.holiday);
             circle.textContent = state.holiday ? '۶' : '۷';
-            jalaliDate.textContent = state.holiday ? '۱۴۰۵/۰۹/۰۶' : '۱۴۰۵/۰۹/۰۷';
+            jalaliDate.textContent = state.holiday ? '۱۴۰۵٫۰۹٫۰۶' : '۱۴۰۵٫۰۹٫۰۷';
 
             document.getElementById('offline-note').classList.toggle('hidden', !state.offline);
 
