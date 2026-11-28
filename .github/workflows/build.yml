@@ -1,4 +1,4 @@
-name: Build Windows Binaries
+name: Build and Release Windows Binaries
 
 on:
   push:
@@ -35,11 +35,15 @@ jobs:
             build/windows/x64/release/setup.exe
           if-no-files-found: error
 
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Segah {0}', github.ref_name) || 'Segah Latest Build' }}
+          make_latest: true
+          generate_release_notes: true
           files: |
             build/windows/x64/release/segah.exe
             build/windows/x64/release/setup.exe
-          generate_release_notes: true
